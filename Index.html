@@ -1,0 +1,632 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinCalc | Simple Interest, Compound Interest & EMI Calculator</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configure Tailwind for Class-based Dark Mode -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Custom minor styles for range sliders & smooth transitions -->
+    <style>
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+        input[type="range"] {
+            accent-color: #2563eb;
+            cursor: pointer;
+        }
+        /* Hide number input spinners for a cleaner look */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            opacity: 0.6;
+        }
+        .bar-transition {
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+                    <!-- Calculator Icon SVG -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white leading-none">FinCalc</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 hidden sm:block">SI, CI &amp; Monthly EMI Calculator</p>
+                </div>
+            </div>
+
+            <!-- Dark/Light Mode Toggle -->
+            <button id="themeToggle" type="button" aria-label="Toggle Dark Mode"
+                class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <!-- Sun icon (shown in dark mode) -->
+                <svg id="sunIcon" class="w-5 h-5 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+                <!-- Moon icon (shown in light mode) -->
+                <svg id="moonIcon" class="w-5 h-5 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- Inline Error / Notification Banner (no alert()) -->
+        <div id="messageBanner" class="hidden mb-6 rounded-xl p-4 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-sm font-medium flex items-center justify-between gap-3">
+            <span id="messageText">Please enter valid positive numbers for all fields.</span>
+            <button id="dismissMsg" class="text-rose-500 hover:text-rose-700 dark:hover:text-rose-200 font-bold">&times;</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+
+            <!-- Left Column: Input Form -->
+            <section class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 sm:p-6 h-fit">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Input Parameters</h2>
+                    <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">Live Sync</span>
+                </div>
+
+                <form id="calcForm" class="space-y-6" onsubmit="return false;">
+                    <!-- Principal Amount -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="principalInput" class="text-sm font-medium text-slate-700 dark:text-slate-300">
+                                Principal Amount (₹)
+                            </label>
+                            <span id="principalDisplay" class="text-sm font-semibold text-blue-600 dark:text-blue-400">₹1,00,000</span>
+                        </div>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 font-medium">₹</span>
+                            <input type="number" id="principalInput" value="100000" min="1" max="100000000" step="1000"
+                                class="w-full pl-8 pr-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                        </div>
+                        <input type="range" id="principalRange" min="1000" max="5000000" step="1000" value="100000" class="w-full mt-3">
+                        <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+                            <span>₹1K</span>
+                            <span>₹25L</span>
+                            <span>₹50L</span>
+                        </div>
+                    </div>
+
+                    <!-- Annual Interest Rate -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="rateInput" class="text-sm font-medium text-slate-700 dark:text-slate-300">
+                                Annual Interest Rate (%)
+                            </label>
+                            <span id="rateDisplay" class="text-sm font-semibold text-blue-600 dark:text-blue-400">8.5%</span>
+                        </div>
+                        <div class="relative">
+                            <input type="number" id="rateInput" value="8.5" min="0.1" max="50" step="0.1"
+                                class="w-full pl-4 pr-9 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                            <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 font-medium">%</span>
+                        </div>
+                        <input type="range" id="rateRange" min="1" max="30" step="0.1" value="8.5" class="w-full mt-3">
+                        <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+                            <span>1%</span>
+                            <span>15%</span>
+                            <span>30%</span>
+                        </div>
+                    </div>
+
+                    <!-- Time Period with Years / Months Toggle -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="timeInput" class="text-sm font-medium text-slate-700 dark:text-slate-300">
+                                Time Period
+                            </label>
+                            <!-- Segmented Toggle -->
+                            <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700">
+                                <button type="button" id="unitYears"
+                                    class="px-3 py-1 text-xs font-semibold rounded-md bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm transition">
+                                    Years
+                                </button>
+                                <button type="button" id="unitMonths"
+                                    class="px-3 py-1 text-xs font-semibold rounded-md text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                                    Months
+                                </button>
+                            </div>
+                        </div>
+                        <input type="number" id="timeInput" value="5" min="1" max="600" step="1"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                        <input type="range" id="timeRange" min="1" max="30" step="1" value="5" class="w-full mt-3">
+                        <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+                            <span id="timeMinLabel">1 Yr</span>
+                            <span id="timeMidLabel">15 Yrs</span>
+                            <span id="timeMaxLabel">30 Yrs</span>
+                        </div>
+                    </div>
+
+                    <!-- Compounding Frequency -->
+                    <div>
+                        <label for="compoundingSelect" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                            Compounding Frequency (for CI)
+                        </label>
+                        <select id="compoundingSelect"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition cursor-pointer">
+                            <option value="1">Yearly (1 / year)</option>
+                            <option value="2">Half-Yearly (2 / year)</option>
+                            <option value="4">Quarterly (4 / year)</option>
+                            <option value="12">Monthly (12 / year)</option>
+                        </select>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="grid grid-cols-2 gap-3 pt-2">
+                        <button type="button" id="calculateBtn"
+                            class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold shadow-md shadow-blue-500/20 transition">
+                            Calculate
+                        </button>
+                        <button type="button" id="resetBtn"
+                            class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 active:scale-[0.98] text-slate-700 dark:text-slate-200 font-semibold border border-slate-200 dark:border-slate-700 transition">
+                            Reset
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Right Column: Results & Visualization -->
+            <section class="lg:col-span-7 flex flex-col gap-6">
+
+                <!-- 3 Result Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Simple Interest Card -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between relative overflow-hidden">
+                        <div class="absolute top-0 left-0 right-0 h-1 bg-emerald-500"></div>
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Simple Interest</span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                            </div>
+                            <p id="siInterest" class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">₹0</p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center text-xs">
+                            <span class="text-slate-500 dark:text-slate-400">Total Amount</span>
+                            <span id="siTotal" class="font-semibold text-slate-800 dark:text-slate-200">₹0</span>
+                        </div>
+                    </div>
+
+                    <!-- Compound Interest Card -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between relative overflow-hidden">
+                        <div class="absolute top-0 left-0 right-0 h-1 bg-violet-500"></div>
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-400">Compound Interest</span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-violet-500"></span>
+                            </div>
+                            <p id="ciInterest" class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">₹0</p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center text-xs">
+                            <span class="text-slate-500 dark:text-slate-400">Total Amount</span>
+                            <span id="ciTotal" class="font-semibold text-slate-800 dark:text-slate-200">₹0</span>
+                        </div>
+                    </div>
+
+                    <!-- Monthly EMI Card -->
+                    <div class="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl shadow-md shadow-blue-500/20 p-5 flex flex-col justify-between text-white">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-blue-100">Monthly EMI</span>
+                                <span class="text-[11px] bg-white/20 px-2 py-0.5 rounded-full font-medium" id="emiMonthsBadge">60 mos</span>
+                            </div>
+                            <p id="emiMonthly" class="text-2xl font-bold tracking-tight">₹0</p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-white/20 space-y-1 text-xs">
+                            <div class="flex justify-between">
+                                <span class="text-blue-100">Total Interest</span>
+                                <span id="emiTotalInterest" class="font-semibold">₹0</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-blue-100">Total Payable</span>
+                                <span id="emiTotalPayable" class="font-semibold">₹0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visual Comparison Card (Pure CSS/HTML Interactive Bar Chart) -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+                        <div>
+                            <h3 class="text-base font-semibold text-slate-900 dark:text-white">Visual Comparison</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Comparing Principal vs. Simple Interest vs. Compound Interest</p>
+                        </div>
+                        <span id="ciDiffBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 w-fit">
+                            CI earns ₹0 more than SI
+                        </span>
+                    </div>
+
+                    <div class="space-y-5">
+                        <!-- Principal Bar -->
+                        <div>
+                            <div class="flex justify-between text-xs font-medium mb-1.5">
+                                <span class="text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-sm bg-blue-500"></span> Principal Amount
+                                </span>
+                                <span id="barPrincipalVal" class="font-semibold text-slate-900 dark:text-white">₹0 (100%)</span>
+                            </div>
+                            <div class="w-full h-4 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                <div id="barPrincipal" class="h-full bg-blue-500 rounded-full bar-transition" style="width: 100%;"></div>
+                            </div>
+                        </div>
+
+                        <!-- Simple Interest Bar -->
+                        <div>
+                            <div class="flex justify-between text-xs font-medium mb-1.5">
+                                <span class="text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span> Simple Interest (SI)
+                                </span>
+                                <span id="barSiVal" class="font-semibold text-slate-900 dark:text-white">₹0 (0%)</span>
+                            </div>
+                            <div class="w-full h-4 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                <div id="barSi" class="h-full bg-emerald-500 rounded-full bar-transition" style="width: 0%;"></div>
+                            </div>
+                        </div>
+
+                        <!-- Compound Interest Bar -->
+                        <div>
+                            <div class="flex justify-between text-xs font-medium mb-1.5">
+                                <span class="text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-sm bg-violet-500"></span> Compound Interest (CI)
+                                </span>
+                                <span id="barCiVal" class="font-semibold text-slate-900 dark:text-white">₹0 (0%)</span>
+                            </div>
+                            <div class="w-full h-4 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                <div id="barCi" class="h-full bg-violet-500 rounded-full bar-transition" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stacked Total Summary Bar -->
+                    <div class="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800">
+                        <div class="flex justify-between text-xs text-slate-500 dark:text-slate-400 mb-2">
+                            <span>Compound Total Breakdown (Principal + CI)</span>
+                            <span id="ciBreakdownRatio" class="font-medium text-slate-700 dark:text-slate-300">0% Principal / 0% Interest</span>
+                        </div>
+                        <div class="w-full h-3 rounded-full overflow-hidden flex bg-slate-100 dark:bg-slate-800">
+                            <div id="stackPrincipal" class="h-full bg-blue-500 bar-transition" style="width: 50%;"></div>
+                            <div id="stackInterest" class="h-full bg-violet-500 bar-transition" style="width: 50%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Formula Reference Box (Great for College Report / Viva!) -->
+                <div class="bg-slate-100/70 dark:bg-slate-900/60 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5">
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Formulas Used</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-600 dark:text-slate-300 font-mono">
+                        <div class="bg-white dark:bg-slate-800/80 p-3 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
+                            <div class="font-sans font-semibold text-emerald-600 dark:text-emerald-400 mb-1">Simple Interest</div>
+                            SI = (P &times; R &times; T) / 100
+                        </div>
+                        <div class="bg-white dark:bg-slate-800/80 p-3 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
+                            <div class="font-sans font-semibold text-violet-600 dark:text-violet-400 mb-1">Compound Interest</div>
+                            A = P(1 + R/(100n))<sup>nt</sup>
+                        </div>
+                        <div class="bg-white dark:bg-slate-800/80 p-3 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
+                            <div class="font-sans font-semibold text-blue-600 dark:text-blue-400 mb-1">Monthly EMI</div>
+                            EMI = P&middot;r&middot;(1+r)<sup>m</sup> / ((1+r)<sup>m</sup>&minus;1)
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-5 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <p>&copy; 2026 <strong class="text-slate-700 dark:text-slate-200">FinCalc</strong> &mdash; Modern Web Development Workflow Project.</p>
+            <p>Built with HTML, Tailwind CSS &amp; Vanilla JavaScript</p>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // DOM Elements
+            const principalInput = document.getElementById('principalInput');
+            const principalRange = document.getElementById('principalRange');
+            const principalDisplay = document.getElementById('principalDisplay');
+
+            const rateInput = document.getElementById('rateInput');
+            const rateRange = document.getElementById('rateRange');
+            const rateDisplay = document.getElementById('rateDisplay');
+
+            const timeInput = document.getElementById('timeInput');
+            const timeRange = document.getElementById('timeRange');
+            const unitYearsBtn = document.getElementById('unitYears');
+            const unitMonthsBtn = document.getElementById('unitMonths');
+            const timeMinLabel = document.getElementById('timeMinLabel');
+            const timeMidLabel = document.getElementById('timeMidLabel');
+            const timeMaxLabel = document.getElementById('timeMaxLabel');
+
+            const compoundingSelect = document.getElementById('compoundingSelect');
+            const calculateBtn = document.getElementById('calculateBtn');
+            const resetBtn = document.getElementById('resetBtn');
+
+            // Outputs
+            const siInterestEl = document.getElementById('siInterest');
+            const siTotalEl = document.getElementById('siTotal');
+            const ciInterestEl = document.getElementById('ciInterest');
+            const ciTotalEl = document.getElementById('ciTotal');
+            const emiMonthlyEl = document.getElementById('emiMonthly');
+            const emiMonthsBadge = document.getElementById('emiMonthsBadge');
+            const emiTotalInterestEl = document.getElementById('emiTotalInterest');
+            const emiTotalPayableEl = document.getElementById('emiTotalPayable');
+
+            // Visual Chart Elements
+            const barPrincipal = document.getElementById('barPrincipal');
+            const barSi = document.getElementById('barSi');
+            const barCi = document.getElementById('barCi');
+            const barPrincipalVal = document.getElementById('barPrincipalVal');
+            const barSiVal = document.getElementById('barSiVal');
+            const barCiVal = document.getElementById('barCiVal');
+            const ciDiffBadge = document.getElementById('ciDiffBadge');
+            const stackPrincipal = document.getElementById('stackPrincipal');
+            const stackInterest = document.getElementById('stackInterest');
+            const ciBreakdownRatio = document.getElementById('ciBreakdownRatio');
+
+            // Theme & Message Banner
+            const themeToggle = document.getElementById('themeToggle');
+            const messageBanner = document.getElementById('messageBanner');
+            const messageText = document.getElementById('messageText');
+            const dismissMsg = document.getElementById('dismissMsg');
+
+            // State
+            let timeUnit = 'years'; // 'years' | 'months'
+
+            // Currency formatter for Indian Rupees (₹)
+            const inrFormatter = new Intl.NumberFormat('en-IN', {
+                style: 'currency',
+                currency: 'INR',
+                maximumFractionDigits: 0
+            });
+
+            const formatINR = (val) => inrFormatter.format(Math.round(val));
+
+            function showMessage(msg) {
+                messageText.textContent = msg;
+                messageBanner.classList.remove('hidden');
+            }
+
+            function hideMessage() {
+                messageBanner.classList.add('hidden');
+            }
+
+            dismissMsg.addEventListener('click', hideMessage);
+
+            // Dark Mode Toggle
+            function initTheme() {
+                const saved = localStorage.getItem('fincalc-theme');
+                if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.classList.add('dark');
+                }
+            }
+
+            themeToggle.addEventListener('click', () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                localStorage.setItem('fincalc-theme', isDark ? 'dark' : 'light');
+            });
+
+            // Toggle Years / Months
+            function setTimeUnit(unit) {
+                if (timeUnit === unit) return;
+                const currentVal = parseFloat(timeInput.value) || 0;
+                timeUnit = unit;
+
+                const activeClasses = ['bg-white', 'dark:bg-slate-700', 'text-blue-600', 'dark:text-blue-400', 'shadow-sm'];
+                const inactiveClasses = ['text-slate-600', 'dark:text-slate-400'];
+
+                if (unit === 'years') {
+                    unitYearsBtn.classList.add(...activeClasses);
+                    unitYearsBtn.classList.remove(...inactiveClasses);
+                    unitMonthsBtn.classList.remove(...activeClasses);
+                    unitMonthsBtn.classList.add(...inactiveClasses);
+
+                    const newVal = Math.max(1, Math.round(currentVal / 12));
+                    timeRange.min = 1;
+                    timeRange.max = 30;
+                    timeInput.value = newVal;
+                    timeRange.value = Math.min(30, newVal);
+                    timeMinLabel.textContent = '1 Yr';
+                    timeMidLabel.textContent = '15 Yrs';
+                    timeMaxLabel.textContent = '30 Yrs';
+                } else {
+                    unitMonthsBtn.classList.add(...activeClasses);
+                    unitMonthsBtn.classList.remove(...inactiveClasses);
+                    unitYearsBtn.classList.remove(...activeClasses);
+                    unitYearsBtn.classList.add(...inactiveClasses);
+
+                    const newVal = Math.max(1, Math.round(currentVal * 12));
+                    timeRange.min = 1;
+                    timeRange.max = 360;
+                    timeInput.value = newVal;
+                    timeRange.value = Math.min(360, newVal);
+                    timeMinLabel.textContent = '1 Mo';
+                    timeMidLabel.textContent = '180 Mos';
+                    timeMaxLabel.textContent = '360 Mos';
+                }
+                calculate();
+            }
+
+            unitYearsBtn.addEventListener('click', () => setTimeUnit('years'));
+            unitMonthsBtn.addEventListener('click', () => setTimeUnit('months'));
+
+            // Core Calculation Logic
+            function calculate() {
+                const P = parseFloat(principalInput.value);
+                const R = parseFloat(rateInput.value);
+                const rawTime = parseFloat(timeInput.value);
+                const n = parseInt(compoundingSelect.value, 10);
+
+                // Validation
+                if (isNaN(P) || P <= 0 || isNaN(R) || R <= 0 || isNaN(rawTime) || rawTime <= 0) {
+                    showMessage('Please enter valid positive numbers for Principal, Interest Rate, and Time Period.');
+                    return;
+                }
+                hideMessage();
+
+                // Update header labels next to inputs
+                principalDisplay.textContent = formatINR(P);
+                rateDisplay.textContent = `${R}%`;
+
+                // Time conversions
+                const timeInYears = timeUnit === 'years' ? rawTime : rawTime / 12;
+                const totalMonths = Math.max(1, Math.round(timeUnit === 'years' ? rawTime * 12 : rawTime));
+
+                // 1. Simple Interest: SI = (P * R * T) / 100
+                const si = (P * R * timeInYears) / 100;
+                const siTotal = P + si;
+
+                // 2. Compound Interest: A = P * (1 + R/(100*n))^(n*t)
+                const ciTotal = P * Math.pow(1 + R / (100 * n), n * timeInYears);
+                const ci = ciTotal - P;
+
+                // 3. Monthly EMI (Reducing balance): P * r * (1+r)^m / ((1+r)^m - 1)
+                const monthlyRate = R / (12 * 100);
+                let emi = 0;
+                if (monthlyRate === 0) {
+                    emi = P / totalMonths;
+                } else {
+                    const factor = Math.pow(1 + monthlyRate, totalMonths);
+                    emi = (P * monthlyRate * factor) / (factor - 1);
+                }
+                const emiTotalPayable = emi * totalMonths;
+                const emiTotalInterest = Math.max(0, emiTotalPayable - P);
+
+                // Render Result Cards
+                siInterestEl.textContent = formatINR(si);
+                siTotalEl.textContent = formatINR(siTotal);
+
+                ciInterestEl.textContent = formatINR(ci);
+                ciTotalEl.textContent = formatINR(ciTotal);
+
+                emiMonthlyEl.textContent = formatINR(emi);
+                emiMonthsBadge.textContent = `${totalMonths} ${totalMonths === 1 ? 'mo' : 'mos'}`;
+                emiTotalInterestEl.textContent = formatINR(emiTotalInterest);
+                emiTotalPayableEl.textContent = formatINR(emiTotalPayable);
+
+                // Render Visual Comparison Bars (scaled relative to the largest of P, SI, CI)
+                const maxBarValue = Math.max(P, si, ci, 1);
+                const pPct = (P / maxBarValue) * 100;
+                const siPct = (si / maxBarValue) * 100;
+                const ciPct = (ci / maxBarValue) * 100;
+
+                barPrincipal.style.width = `${pPct.toFixed(1)}%`;
+                barSi.style.width = `${siPct.toFixed(1)}%`;
+                barCi.style.width = `${ciPct.toFixed(1)}%`;
+
+                barPrincipalVal.textContent = `${formatINR(P)} (100% base)`;
+                barSiVal.textContent = `${formatINR(si)} (+${((si / P) * 100).toFixed(1)}%)`;
+                barCiVal.textContent = `${formatINR(ci)} (+${((ci / P) * 100).toFixed(1)}%)`;
+
+                const diff = Math.max(0, ci - si);
+                ciDiffBadge.textContent = `CI earns ${formatINR(diff)} more than SI`;
+
+                // Stacked Breakdown for Compound Total
+                const principalShare = (P / ciTotal) * 100;
+                const interestShare = (ci / ciTotal) * 100;
+                stackPrincipal.style.width = `${principalShare.toFixed(1)}%`;
+                stackInterest.style.width = `${interestShare.toFixed(1)}%`;
+                ciBreakdownRatio.textContent = `${principalShare.toFixed(1)}% Principal / ${interestShare.toFixed(1)}% Interest`;
+            }
+
+            // Sync Sliders and Number Inputs + Live Calculation
+            principalInput.addEventListener('input', () => {
+                const val = parseFloat(principalInput.value) || 0;
+                principalRange.value = Math.min(Math.max(val, 1000), 5000000);
+                calculate();
+            });
+            principalRange.addEventListener('input', () => {
+                principalInput.value = principalRange.value;
+                calculate();
+            });
+
+            rateInput.addEventListener('input', () => {
+                const val = parseFloat(rateInput.value) || 0;
+                rateRange.value = Math.min(Math.max(val, 1), 30);
+                calculate();
+            });
+            rateRange.addEventListener('input', () => {
+                rateInput.value = rateRange.value;
+                calculate();
+            });
+
+            timeInput.addEventListener('input', () => {
+                const val = parseFloat(timeInput.value) || 0;
+                const max = timeUnit === 'years' ? 30 : 360;
+                timeRange.value = Math.min(Math.max(val, 1), max);
+                calculate();
+            });
+            timeRange.addEventListener('input', () => {
+                timeInput.value = timeRange.value;
+                calculate();
+            });
+
+            compoundingSelect.addEventListener('change', calculate);
+            calculateBtn.addEventListener('click', calculate);
+
+            // Reset to defaults
+            resetBtn.addEventListener('click', () => {
+                principalInput.value = 100000;
+                principalRange.value = 100000;
+                rateInput.value = 8.5;
+                rateRange.value = 8.5;
+                compoundingSelect.value = '1';
+                if (timeUnit !== 'years') {
+                    setTimeUnit('years');
+                }
+                timeInput.value = 5;
+                timeRange.value = 5;
+                hideMessage();
+                calculate();
+            });
+
+            // Initialize app
+            initTheme();
+            calculate();
+        })();
+    </script>
+</body>
+</html>
+```
